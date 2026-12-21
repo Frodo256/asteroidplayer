@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Categories=Applications;
+Exec=asteroidplayer
+Icon=ios-musical-notes
+X-Asteroid-Center-Color=#2f6f4f
+X-Asteroid-Outer-Color=#04120b
+Name=Asteroid Player

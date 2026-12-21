@@ -1,0 +1,9 @@
+/build*/
+/CMakeLists.txt.user
+*.qm
+*.pro.user*
+*.autosave
+*.ipk
+*.swp
+*~
+.DS_Store
