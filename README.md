@@ -4,7 +4,7 @@ A Jellyfin music player for AsteroidOS, developed and tested on the TicWatch Pro
 
 Browse the Jellyfin music library, build a persistent queue, and cache tracks ahead for offline playback. Includes a scrub gesture, system volume control, a 10-band EQ and automatic pause on Bluetooth disconnect.
 
-Configure the server with `config.example.ini` -> `~/.config/asteroidplayer/config.ini` on the watch.
+Configure the Jellyfin URL and API token in `~/.config/asteroidplayer/config.ini` on the watch (`[Server]` `Url` and `ApiToken`).
 
 ## Build and install
 
