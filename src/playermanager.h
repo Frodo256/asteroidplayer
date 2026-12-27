@@ -59,6 +59,7 @@ public:
     int currentIndex() const;
     QString currentTitle() const;
     QString currentArtist() const;
+    QString currentAlbum() const;
     QString statusText() const;
     bool busy() const;
     bool offline() const;
@@ -125,7 +126,7 @@ private:
     void savePlaybackState(bool force = false);
     void loadCurrentTrack(bool autoplay);
     void applyEq();
-    void rebuildPlayer(bool preserveState);
+    void rebuildPlayer(bool preserveState, bool resumePlayback = true);
     QByteArray sinkForCurrentOutput() const;
     static QByteArray gstSinkForBands(const QVector<double> &bands);
     static QAudioDevice audioDeviceForSink(const QByteArray &sink);

@@ -6,6 +6,12 @@ project(
 	DESCRIPTION "Jellyfin music player for AsteroidOS"
 )
 
+# CPack's DEB generator defaults to /usr; keep the install prefix and the
+# packaging prefix aligned so the launcher wrapper and installed .so match.
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+	set(CMAKE_INSTALL_PREFIX "/usr" CACHE PATH "Install prefix" FORCE)
+endif()
+
 find_package(ECM REQUIRED NO_MODULE)
 find_package(AsteroidApp6 REQUIRED)
 find_package(Qt6 COMPONENTS Core Qml Quick Network Multimedia MultimediaPrivate DBus REQUIRED)
@@ -45,6 +51,7 @@ install(
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
 set(CMAKE_INSTALL_SO_NO_EXE 0 CACHE INTERNAL "Install .so files with execute permission.")
+set(CPACK_PACKAGING_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}")
 set(CPACK_GENERATOR "DEB")
 string(TOLOWER "${CMAKE_PROJECT_NAME}" lcproject_name)
 set(CPACK_DEBIAN_FILE_NAME "${lcproject_name}-${CMAKE_PROJECT_VERSION}.ipk")

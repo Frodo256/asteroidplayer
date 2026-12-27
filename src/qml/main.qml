@@ -20,11 +20,12 @@ Application {
 
     PlayerManager {
         id: playerObj
+        objectName: "playerObj"
         bluetoothConnected: btStatus.connected
     }
 
     property bool screenBlacked: false
-    property bool blackoutVisible: screenBlacked && playerObj.playing
+    property bool blackoutVisible: screenBlacked
 
     // Plain black background instead of the animated Asteroid mesh colors.
     centerColor: "black"
@@ -42,9 +43,17 @@ Application {
     }
 
     // AsteroidOS compositor closes the foreground app ~5s after display off.
-    // Prevent blanking while playing so playback continues; screen stays on.
+    // Use the same MCE blanking pause as asteroidgps while playing and for
+    // 5 minutes after playback stops, so button controls keep working.
     DisplayBlanking {
-        preventBlanking: playerObj.playing
+        preventBlanking: playerObj.playing || blankingDelayTimer.running
+    }
+
+    Timer {
+        id: blankingDelayTimer
+        interval: 5 * 60 * 1000
+        repeat: false
+        running: false
     }
 
     LayerStack {
@@ -84,56 +93,45 @@ Application {
         }
     }
 
-    // OLED power/burn-in workaround: compositor kills app on display off, so we
-    // keep display on while playing and show a black overlay after inactivity.
+    // OLED power/burn-in workaround: show a black overlay after touch
+    // inactivity, regardless of playback state. Only touching the screen
+    // dismisses it; button gestures leave it in place.
     function resetScreenBlackout() {
         screenBlacked = false
-        if (playerObj.playing)
-            screenBlackoutTimer.restart()
-        else
-            screenBlackoutTimer.stop()
+        screenBlackoutTimer.restart()
+        blankingDelayTimer.restart()
     }
 
     Timer {
         id: screenBlackoutTimer
         interval: 15000
         repeat: false
-        running: playerObj.playing && !blackoutVisible
+        running: true
         onTriggered: screenBlacked = true
     }
 
+    // Playback state changes via the watch button still count as activity
+    // for keeping the app alive, but never uncover the black overlay.
     Connections {
         target: playerObj
         function onPlaybackStateChanged() {
-            if (playerObj.playing)
-                screenBlackoutTimer.restart()
-            else {
-                screenBlacked = false
-                screenBlackoutTimer.stop()
-            }
+            if (!playerObj.playing)
+                blankingDelayTimer.restart()
         }
     }
 
-    // Navigating between pages counts as interaction.
-    Connections {
-        target: pageStack
-        function onLayersChanged() {
-            resetScreenBlackout()
-        }
-    }
-
-    // Reset inactivity timer on normal interaction while playing.
+    // Reset inactivity timers on normal touch interaction.
     MouseArea {
         anchors.fill: parent
         z: 100
-        enabled: playerObj.playing && !blackoutVisible
+        enabled: !blackoutVisible
         propagateComposedEvents: true
         onPressed: (mouse) => {
-            screenBlackoutTimer.restart()
+            resetScreenBlackout()
             mouse.accepted = false
         }
         onPositionChanged: (mouse) => {
-            screenBlackoutTimer.restart()
+            resetScreenBlackout()
             mouse.accepted = false
         }
     }
@@ -160,5 +158,6 @@ Application {
             if (child && child.animated !== undefined)
                 child.animated = false
         }
+        blankingDelayTimer.restart()
     }
 }

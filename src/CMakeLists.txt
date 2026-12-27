@@ -3,6 +3,8 @@ set(CMAKE_AUTORCC ON)
 
 set(SRC
 	main.cpp
+	btmediacontrol.cpp
+	buttonwatchercontrol.cpp
 	configmanager.cpp
 	jellyfinclient.cpp
 	cachemanager.cpp
@@ -12,6 +14,8 @@ set(SRC
 )
 
 set(HEADERS
+	btmediacontrol.h
+	buttonwatchercontrol.h
 	configmanager.h
 	jellyfinclient.h
 	cachemanager.h

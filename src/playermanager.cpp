@@ -143,6 +143,7 @@ bool PlayerManager::playing() const
 int PlayerManager::currentIndex() const { return m_currentIndex; }
 QString PlayerManager::currentTitle() const { return (m_currentIndex >= 0 && m_currentIndex < m_queue.size()) ? m_queue.at(m_currentIndex).name : QString(); }
 QString PlayerManager::currentArtist() const { return (m_currentIndex >= 0 && m_currentIndex < m_queue.size()) ? m_queue.at(m_currentIndex).artist : QString(); }
+QString PlayerManager::currentAlbum() const { return (m_currentIndex >= 0 && m_currentIndex < m_queue.size()) ? m_queue.at(m_currentIndex).album : QString(); }
 QString PlayerManager::statusText() const { return m_statusText; }
 bool PlayerManager::busy() const { return m_busy; }
 bool PlayerManager::offline() const { return m_offline; }
@@ -170,15 +171,22 @@ void PlayerManager::setBluetoothConnected(bool connected)
     m_bluetoothConnected = connected;
     emit bluetoothConnectedChanged();
 
+    const bool wasPlaying = playing();
     const QByteArray newSink = sinkForCurrentOutput();
     if (newSink != m_currentSink) {
         m_currentSink = newSink;
-        rebuildPlayer(true);
+        // Rebuilding while disconnecting must never resume playback on the new
+        // sink; the new player also starts async media discovery, so calling
+        // play() would only be fulfilled once discovery completes.
+        rebuildPlayer(true, connected);
     }
 
-    if (!m_bluetoothConnected && playing()) {
-        pause();
-        setStatusText(QStringLiteral("Bluetooth disconnected - playback paused"));
+    if (!m_bluetoothConnected) {
+        // Always pause on disconnect: play() may be pending on async media
+        // discovery, in which case playing() is still false at this point.
+        m_player->pause();
+        if (wasPlaying)
+            setStatusText(QStringLiteral("Bluetooth disconnected - playback paused"));
     }
 }
 
@@ -949,7 +957,7 @@ QAudioDevice PlayerManager::audioDeviceForSink(const QByteArray &sink)
     return device;
 }
 
-void PlayerManager::rebuildPlayer(bool preserveState)
+void PlayerManager::rebuildPlayer(bool preserveState, bool resumePlayback)
 {
     const QUrl source = (preserveState && m_player) ? m_player->source() : QUrl();
     const qint64 position = (preserveState && m_player && m_player->position() > 0) ? m_player->position() : m_resumePositionMs;
@@ -1051,7 +1059,7 @@ void PlayerManager::rebuildPlayer(bool preserveState)
         } else if (position > 0 && !trackId.isEmpty()) {
             startPendingSeek(trackId, position);
         }
-        if (wasPlaying)
+        if (wasPlaying && resumePlayback)
             m_player->play();
         else if (position > 0)
             m_player->pause();
